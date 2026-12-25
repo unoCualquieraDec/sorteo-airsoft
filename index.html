@@ -42,9 +42,9 @@ h1{font-size:22px;line-height:1.1;margin:0;font-weight:700}
 .ghost{white-space:nowrap;background:transparent;color:var(--blk);box-shadow:inset 0 0 0 2px var(--blk)}
 #big{flex:1;display:grid;place-items:center;font-family:var(--num);line-height:.9;font-size:min(calc(86cqw / (var(--d,2) * .68)),44vh);min-height:1.05em;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
 #big.idle{opacity:.28}
-#big.hit span{animation:hit .5s cubic-bezier(.2,1.6,.4,1)}
+#big.hit span{animation:hit .2s cubic-bezier(.2,1.6,.4,1)}
 #big span{display:block}
-@keyframes hit{from{transform:scale(.6)}to{transform:scale(1)}}
+@keyframes hit{from{transform:scale(.85)}to{transform:scale(1)}}
 #msg{text-align:center;font-weight:600;font-size:17px;min-height:1.5em;margin:4px 0 14px}
 .ctl{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:640px;margin:0 auto}
 .ctl label{font-weight:600;font-size:15px;display:block;margin-bottom:4px}
@@ -158,12 +158,9 @@ function draw(){
  busy=true;
  const win=r.pool[rnd(r.pool.length)];
  S.out.push(win);save();
- for(const i of['a','b','ex','un','nw','cp'])$(i).disabled=true;
- $('go').setAttribute('aria-disabled',true);$('msg').textContent='Sorteando…';
- const end=()=>{busy=false;render();show(win,'hit')};
- if(matchMedia('(prefers-reduced-motion:reduce)').matches)return end();
- let t=40;
- (function roll(){show(r.pool[rnd(r.pool.length)]);t*=1.13;t<330?setTimeout(roll,t):setTimeout(end,t)})();
+ render();show(win);void $('big').offsetWidth;$('big').className='hit';
+ // Evita sacar dos números con un doble toque
+ setTimeout(()=>busy=false,600);
 }
 $('go').addEventListener('click',draw);
 for(const i of['a','b','ex'])$(i).addEventListener('input',()=>{S[i]=i==='ex'?$(i).value:$(i).value.trim();save();render()});
