@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sorteo de airsoft</title>
+<meta name="description" content="Sorteo de números al azar y sin repetición para partidas de airsoft. Se elige desde qué número hasta cuál, se pulsa Sortear y el ganador aparece en grande, con modo pantalla completa para enseñarlo al público. Guarda el orden de salida, permite quitar números que no participan y copiar los resultados. Diseño naranja y negro con curvas de nivel y cifras de plantilla. También: rifa, tómbola, generador de números aleatorios, bingo.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<meta name="theme-color" content="#ff6a1f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sorteo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+@font-face{font-family:Saira;font-weight:400;src:url(saira-400.woff2) format("woff2")}
+@font-face{font-family:Saira;font-weight:600;src:url(saira-600.woff2) format("woff2")}
+@font-face{font-family:Saira;font-weight:700;src:url(saira-700.woff2) format("woff2")}
+@font-face{font-family:"Saira Stencil One";src:url(stencil.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141412);--ink:light-dark(#141412,#f4f1ea);--mut:light-dark(#5d5a52,#b3aea2);--line:light-dark(#dcd8ce,#38362f);--sand:light-dark(#efeadd,#23211c);--or:#ff6a1f;--blk:#141412;--num:"Saira Stencil One",Impact,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;font-size:16px}
+button{min-height:44px;border:0;border-radius:6px;padding:0 16px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.w{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px,env(safe-area-inset-left),env(safe-area-inset-right))}
+h2{font-size:clamp(24px,4vw,32px);line-height:1.1;margin:0;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:relative;overflow:hidden;background:var(--or);color:var(--blk);min-height:min(88vh,860px);display:flex;flex-direction:column;container-type:inline-size;padding:calc(16px + env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-left),env(safe-area-inset-right)) 24px}
+#stage:fullscreen{min-height:100%;height:100%}
+#topo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#stage>*:not(#topo){position:relative}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:700}
+#stage :focus-visible{outline:3px solid var(--blk);outline-offset:3px}
+.ghost{white-space:nowrap;background:transparent;color:var(--blk);box-shadow:inset 0 0 0 2px var(--blk)}
+#big{flex:1;display:grid;place-items:center;font-family:var(--num);line-height:.9;font-size:min(calc(86cqw / (var(--d,2) * .68)),44vh);min-height:1.05em;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
+#big.idle{opacity:.28}
+#big.hit span{animation:hit .5s cubic-bezier(.2,1.6,.4,1)}
+#big span{display:block}
+@keyframes hit{from{transform:scale(.6)}to{transform:scale(1)}}
+#msg{text-align:center;font-weight:600;font-size:17px;min-height:1.5em;margin:4px 0 14px}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:640px;margin:0 auto}
+.ctl label{font-weight:600;font-size:15px;display:block;margin-bottom:4px}
+.ctl input{width:100%;height:60px;border:2px solid var(--blk);border-radius:6px;background:#fff;color:var(--blk);font-family:var(--num);font-size:30px;text-align:center}
+.ctl input:disabled{background:transparent;opacity:1;-webkit-text-fill-color:var(--blk)}
+#go{grid-column:1/-1;min-height:72px;background:var(--blk);color:#fff;font-size:26px;font-weight:700}
+#go:active{transform:translateY(2px)}
+#go[aria-disabled=true]{opacity:.55;cursor:default}
+</style>
+<main>
+<section id="stage">
+ <svg id="topo" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="#d94c08" stroke-width="2"></svg>
+ <div class="top"><h1>Sorteo de airsoft</h1><button id="fs" class="ghost" type="button" hidden>Pantalla completa</button></div>
+ <div id="big" class="idle"><span>?</span></div>
+ <div id="msg" role="status"></div>
+ <div class="ctl">
+  <div><label for="a">Del número</label><input id="a" inputmode="numeric" maxlength="6" value="1" autocomplete="off"></div>
+  <div><label for="b">Al número</label><input id="b" inputmode="numeric" maxlength="6" value="50" autocomplete="off"></div>
+  <button id="go" type="button">Sortear</button>
+ </div>
+</section>
+
+<style>
+.res{padding-block:32px}
+.hd{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts button{background:var(--sand);color:var(--ink)}
+.acts button.arm{background:var(--or);color:var(--blk)}
+.acts button:disabled{opacity:.45;cursor:default}
+button:focus-visible,summary:focus-visible,#ex:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+#out{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0 20px}
+#out li{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:8px 0;color:var(--mut)}
+#out b{font:400 32px/1.1 var(--num);color:var(--ink)}
+#none{color:var(--mut);margin:0}
+</style>
+<section class="res w">
+ <div class="hd"><h2>Han salido</h2><div class="acts">
+  <button id="cp" type="button">Copiar</button><button id="un" type="button">Anular el último</button><button id="nw" type="button">Nuevo sorteo</button></div></div>
+ <ol id="out"></ol><p id="none">Todavía no ha salido ningún número.</p>
+</section>
+
+<style>
+.brd{background:var(--sand);padding-block:32px calc(48px + env(safe-area-inset-bottom))}
+.brd p{margin:6px 0 16px;color:var(--mut);max-width:65ch}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+#grid i{font-style:normal;font-weight:600;text-align:center;padding:7px 0;border-radius:4px;background:var(--bg);font-variant-numeric:tabular-nums}
+#grid i.y{background:var(--or);color:var(--blk);font-weight:700}
+#grid i.x{background:none;color:var(--mut);text-decoration:line-through}
+.exb{margin-top:24px;max-width:640px}
+.exb label{font-weight:600;display:block;margin-bottom:4px}
+#ex{width:100%;height:48px;padding:0 12px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+#ex:disabled{opacity:.6}
+.exb small{font-size:14px;color:var(--mut);display:block;margin-top:6px}
+</style>
+<section class="brd"><div class="w">
+ <h2 id="left"></h2>
+ <p id="lt"></p>
+ <div id="grid"></div>
+ <div class="exb"><label for="ex">Números que no participan (opcional)</label><input id="ex" autocomplete="off" placeholder="Ej.: 145, 150-160"><small>Para papeletas sin vender. Separa con comas y usa un guion para un tramo.</small></div>
+</div></section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),K='sorteo-airsoft-1',MAX=100000;
+let S={a:'1',b:'50',ex:'',out:[]},busy=false;
+try{const v=JSON.parse(localStorage.getItem(K));if(v&&Array.isArray(v.out))S={...S,...v}}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+$('a').value=S.a;$('b').value=S.b;$('ex').value=S.ex;
+
+// Azar criptográfico sin sesgo
+const rnd=n=>{const lim=Math.floor(2**32/n)*n,u=new Uint32Array(1);do crypto.getRandomValues(u);while(u[0]>=lim);return u[0]%n};
+
+const range=()=>{
+ if(!/^\d+$/.test(S.a)||!/^\d+$/.test(S.b))return{err:'Escribe los dos números'};
+ const a=+S.a,b=+S.b;
+ if(a>b)return{err:'El primer número tiene que ser menor que el segundo'};
+ if(b-a>=MAX)return{err:'El máximo son 100.000 números'};
+ const ex=new Set();
+ for(const m of S.ex.matchAll(/(\d+)(?:\s*-\s*(\d+))?/g)){const x=+m[1],y=m[2]?+m[2]:x;for(let i=Math.max(a,Math.min(x,y));i<=Math.min(b,Math.max(x,y));i++)ex.add(i)}
+ const out=new Set(S.out),pool=[];
+ for(let i=a;i<=b;i++)if(!ex.has(i)&&!out.has(i))pool.push(i);
+ return{a,b,ex,out,pool};
+};
+const show=(t,c='')=>{$('big').className=c;$('big').firstElementChild.textContent=t};
+const digits=()=>$('big').style.setProperty('--d',Math.max(2,S.b.length,S.a.length));
+
+function render(){
+ const r=range(),n=S.out.length;
+ digits();
+ for(const i of['a','b','ex'])$(i).disabled=n>0;
+ $('none').hidden=n>0;
+ $('out').innerHTML=S.out.map((x,i)=>`<li>${i+1}.º<b>${+x}</b></li>`).reverse().join('');
+ for(const i of['cp','un','nw'])$(i).disabled=!n;
+ if(r.err){$('msg').textContent=r.err;$('left').textContent='Números del sorteo';$('lt').textContent='';$('grid').innerHTML='';$('go').setAttribute('aria-disabled',true);return}
+ const p=r.pool.length;
+ $('go').setAttribute('aria-disabled',!p);
+ $('go').textContent=n&&p?'Sortear otro':'Sortear';
+ $('msg').textContent=n?(p?`${n}.º número en salir`:'Ya han salido todos'):(p?`Participan ${p.toLocaleString('es')} números`:'No participa ningún número');
+ $('left').textContent=p===1?'Queda 1 número':`Quedan ${p.toLocaleString('es')} números`;
+ const small=r.b-r.a<1000;
+ $('lt').textContent=n?'Para cambiar los números, empieza un nuevo sorteo.':'El que sale ya no vuelve a entrar.';
+ let h='';if(small)for(let i=r.a;i<=r.b;i++)h+=`<i class="${r.out.has(i)?'y':r.ex.has(i)?'x':''}">${i}</i>`;
+ $('grid').innerHTML=h;
+}
+const last=()=>S.out.length?show(S.out[S.out.length-1]):show('?','idle');
+
+function draw(){
+ if(busy)return;
+ const r=range();if(r.err||!r.pool.length)return;
+ busy=true;
+ const win=r.pool[rnd(r.pool.length)];
+ S.out.push(win);save();
+ for(const i of['a','b','ex','un','nw','cp'])$(i).disabled=true;
+ $('go').setAttribute('aria-disabled',true);$('msg').textContent='Sorteando…';
+ const end=()=>{busy=false;render();show(win,'hit')};
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return end();
+ let t=40;
+ (function roll(){show(r.pool[rnd(r.pool.length)]);t*=1.13;t<330?setTimeout(roll,t):setTimeout(end,t)})();
+}
+$('go').addEventListener('click',draw);
+for(const i of['a','b','ex'])$(i).addEventListener('input',()=>{S[i]=i==='ex'?$(i).value:$(i).value.trim();save();render()});
+
+// Acciones delicadas: hay que pulsar dos veces
+const arm=(id,ask,fn)=>{const e=$(id),t=e.textContent;let k;const off=()=>{clearTimeout(k);k=0;e.className='';e.textContent=t};
+ e.addEventListener('click',()=>{if(busy)return;if(k){off();fn()}else{e.className='arm';e.textContent=ask;k=setTimeout(off,3500)}})};
+arm('un','¿Seguro? Vuelve a entrar',()=>{S.out.pop();save();render();last()});
+arm('nw','¿Seguro? Se borra todo',()=>{S.out=[];save();render();last()});
+$('cp').addEventListener('click',async()=>{const e=$('cp');let ok=true;
+ try{await navigator.clipboard.writeText(`Sorteo del ${S.a} al ${S.b}\n`+S.out.map((x,i)=>`${i+1}.º: ${x}`).join('\n'))}catch(x){ok=false}
+ e.textContent=ok?'Copiado':'No se pudo copiar';setTimeout(()=>e.textContent='Copiar',1800)});
+
+if(document.fullscreenEnabled){$('fs').hidden=false;
+ $('fs').addEventListener('click',()=>{(document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen()).catch(()=>{$('fs').hidden=true})});
+ document.addEventListener('fullscreenchange',()=>$('fs').textContent=document.fullscreenElement?'Salir':'Pantalla completa')}
+
+// Curvas de nivel del fondo
+let p='';
+for(const[x,y,q,m]of[[180,190,1,9],[850,610,2.4,11]])for(let k=1;k<=m;k++){let d='';
+ for(let s=0;s<=72;s++){const g=s/72*Math.PI*2,R=k*42*(1+.17*Math.sin(2*g+q)+.09*Math.sin(3*g+q*2+k*.12)+.04*Math.sin(5*g+k*.3));d+=(s?'L':'M')+(x+R*1.25*Math.cos(g)).toFixed(1)+' '+(y+R*Math.sin(g)).toFixed(1)}
+ p+=`<path d="${d}Z" opacity="${k%4?.45:.9}"/>`}
+$('topo').innerHTML=p;
+render();last();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
